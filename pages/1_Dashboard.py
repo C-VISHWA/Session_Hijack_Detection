@@ -2,30 +2,29 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import time # For potential redirect delay
+import time
 
-# --- 1. Authentication Check ---
-# This is the MOST IMPORTANT part of a protected page
-if not st.session_state.get('authenticated', False):
-    st.error("🚫 Access Denied! Please log in first.")
-    # Optional: Add a small delay and redirect using st.switch_page (if available)
-    # st.info("Redirecting to login page...")
-    # time.sleep(2)
-    # try:
-    #     st.switch_page("app.py") # Navigate back to the main login page
-    # except Exception:
-        # Fallback if switch_page is not available or fails
+# --- MODIFIED Authentication Check ---
+# WARNING: This check is INSECURE for demonstration ONLY.
+# It only checks if the custom cookie *exists* in the current session state,
+# not if the user actually authenticated properly.
+# It DOES NOT allow hijacking from a different browser session.
+
+# Check if 'session_cookie' exists AND is not None/empty in the current session state
+if not st.session_state.get('session_cookie'): # Check if the key exists and has a truthy value
+    st.error("🚫 Access Denied! Session cookie not found in current session state.")
+    st.info("This indicates you haven't successfully logged in *in this specific browser session*.")
     st.page_link("app.py", label="Go to Login Page", icon="🔒")
     st.stop() # Stop execution of this page
 
-# --- If authenticated, proceed to render the dashboard ---
+# --- If session_cookie exists, proceed (INSECURE) ---
 
 # --- Sidebar ---
-st.sidebar.title(f"Welcome, {st.session_state.username}! 👋")
-st.sidebar.success("You are authenticated.")
+st.sidebar.title(f"Welcome, {st.session_state.get('username', 'User')}! 👋") # Use .get for safety
+st.sidebar.warning("Auth Check Modified (Insecure Demo)")
 if st.sidebar.button("Logout"):
     # Clear all session state variables upon logout
-    for key in st.session_state.keys():
+    for key in list(st.session_state.keys()): # Iterate over a copy of keys
         del st.session_state[key]
     st.sidebar.info("Logged out successfully.")
     # Redirect to login page after logout
@@ -35,19 +34,17 @@ if st.sidebar.button("Logout"):
         st.rerun() # Fallback
 
 # --- Main Dashboard Content ---
-st.title(f"📈 {st.session_state.username}'s Dashboard")
+st.title(f"📈 {st.session_state.get('username', 'User')}'s Dashboard")
 st.markdown("Welcome to your secure dashboard.")
 
 # --- Display Session Token (for Demonstration) ---
 st.subheader("Your Secure Session Details")
 st.markdown(
     "This is your current session token (stored in `st.session_state`). "
-    "In a real hijacking scenario, an attacker would need to obtain this "
-    "(e.g., via XSS, network sniffing, unsecured storage) and inject it "
-    "into their own browser session to try and impersonate you."
+    "With the modified (insecure) check, the dashboard only verifies if this value *exists* in the current session state."
 )
 st.code(st.session_state.session_cookie, language="text")
-st.warning("⚠️ **Demonstration Only:** Never expose real session tokens like this in a production application!")
+st.warning("⚠️ **Demonstration Only:** Never expose real session tokens or rely solely on their existence for authentication!")
 
 # --- Sample Data Visualization ---
 st.subheader("Sample Data Visualization")
